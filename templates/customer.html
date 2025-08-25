@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ customer['customer'] }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <div class="main-layout">
+        <div class="side-panel">
+            <!-- Customer section header -->
+            <div class="customer-section-title">Customer</div>
+            <!-- Search Panel -->
+            <div class="search-panel">
+                <form method="POST" autocomplete="off" id="searchForm">
+                    <input id="searchInput" name="query" type="text" placeholder="Search customer, CMS, or Account Manager..." required>
+                    <button type="submit">Search</button>
+                </form>
+                <div id="suggestions" class="suggestions-list" style="display:none;"></div>
+                {% if search_results %}
+                <div class="search-results" style="margin-top:1em;">
+                    <ul>
+                        {% for c in search_results %}
+                        <li>
+                            <a href="{{ url_for('customer', customer_id=c['id']) }}">
+                                {{ c['customer'] }} <span style="color:#555;font-size:0.95em;">({{ c['cms'] }}, {{ c['account_manager'] }})</span>
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+            <!-- Customer Info Card -->
+            <div class="customer-info-card">
+                <div class="panel-title" style="margin-top:0;margin-bottom:0.7em;">{{ customer['customer'] }}</div>
+                <div class="customer-fields">
+                    <span class="customer-field-label">CMS:</span>
+                    <span class="customer-field-value">
+                        {% if customer['cms'] %}
+                            <a class="customer-cms-link" href="{{ customer['cms'] }}" target="_blank" title="{{ customer['cms'] }}">
+                                {{ customer['cms'] }}
+                            </a>
+                            <a class="link-icon" href="{{ customer['cms'] }}" target="_blank" title="Open CMS">
+                                <!-- External link SVG icon -->
+                                <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
+                                    <path d="M13.5 2H18v4.5M18 2l-8.5 8.5M16 10.5V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </a>
+                        {% else %}
+                            <span style="color:#999;">—</span>
+                        {% endif %}
+                    </span>
+                    <span class="customer-field-label">API Key:</span>
+                    <span class="customer-field-value">{{ customer['api_key'] }}</span>
+                    <span class="customer-field-label">Account M.:</span>
+                    <span class="customer-field-value">{{ customer['account_manager'] }}</span>
+                    <span class="customer-field-label">Partner:</span>
+                    <span class="customer-field-value">{{ customer['partner'] }}</span>
+                </div>
+            </div>
+        </div>
+        <!-- Right Side: Tools Panel -->
+        <div class="tools-panel">
+            <div class="tools-title">Tools</div>
+            <div class="tools-grid">
+                <div class="tool-card" onclick="window.location='{{ url_for('tool_placeholder', tool_name='Manual Spot Statistic', customer_id=customer['id']) }}'">
+                    <a href="{{ url_for('tool_placeholder', tool_name='Manual Spot Statistic', customer_id=customer['id']) }}">Manual Spot Statistic</a>
+                    <div class="tool-desc">Upload and analyze spot data manually.</div>
+                </div>
+                <div class="tool-card" onclick="window.location='{{ url_for('tool_placeholder', tool_name='Log Scanner', customer_id=customer['id']) }}'">
+                    <a href="{{ url_for('tool_placeholder', tool_name='Log Scanner', customer_id=customer['id']) }}">Log Scanner</a>
+                    <div class="tool-desc">Scan logs for issues and anomalies.</div>
+                </div>
+                <div class="tool-card" onclick="window.location='{{ url_for('tool_placeholder', tool_name='Placeholder1', customer_id=customer['id']) }}'">
+                    <a href="{{ url_for('tool_placeholder', tool_name='Placeholder1', customer_id=customer['id']) }}">Placeholder 1</a>
+                    <div class="tool-desc">Coming soon…</div>
+                </div>
+                <div class="tool-card" onclick="window.location='{{ url_for('tool_placeholder', tool_name='Placeholder2', customer_id=customer['id']) }}'">
+                    <a href="{{ url_for('tool_placeholder', tool_name='Placeholder2', customer_id=customer['id']) }}">Placeholder 2</a>
+                    <div class="tool-desc">Coming soon…</div>
+                </div>
+                <div class="tool-card" onclick="window.location='{{ url_for('tool_placeholder', tool_name='Placeholder3', customer_id=customer['id']) }}'">
+                    <a href="{{ url_for('tool_placeholder', tool_name='Placeholder3', customer_id=customer['id']) }}">Placeholder 3</a>
+                    <div class="tool-desc">Coming soon…</div>
+                </div>
+                <div class="tool-card" onclick="window.location='{{ url_for('tool_placeholder', tool_name='Placeholder4', customer_id=customer['id']) }}'">
+                    <a href="{{ url_for('tool_placeholder', tool_name='Placeholder4', customer_id=customer['id']) }}">Placeholder 4</a>
+                    <div class="tool-desc">Coming soon…</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div style="text-align:center; color:#3864f3; margin:2.5em 0 1em 0;">
+        <a href="{{ url_for('logout') }}" style="color:#3864f3;font-weight:600;">Logout</a>
+    </div>
+    <script>
+    // Live suggestions/autocomplete
+    const input = document.getElementById('searchInput');
+    const suggestions = document.getElementById('suggestions');
+    let blurTimeout = null;
+
+    input.addEventListener('input', function() {
+        const q = input.value.trim();
+        if (!q) {
+            suggestions.style.display = 'none';
+            suggestions.innerHTML = '';
+            return;
+        }
+        fetch('/api/search_customers?q=' + encodeURIComponent(q))
+            .then(resp => resp.json())
+            .then(data => {
+                if (data.length === 0) {
+                    suggestions.style.display = 'none';
+                    suggestions.innerHTML = '';
+                    return;
+                }
+                suggestions.innerHTML = '';
+                data.forEach(function(item) {
+                    const div = document.createElement('div');
+                    div.className = 'suggestion-item';
+                    div.innerHTML = `<b>${item.customer}</b> <span style="color:#4b5676;font-size:0.96em;">(${item.cms}, ${item.account_manager})</span>`;
+                    div.onclick = () => {
+                        window.location = "/customer/" + item.id;
+                    };
+                    suggestions.appendChild(div);
+                });
+                suggestions.style.display = 'block';
+            });
+    });
+
+    // Hide suggestions when not focused
+    input.addEventListener('blur', function() {
+        blurTimeout = setTimeout(() => { suggestions.style.display = 'none'; }, 140);
+    });
+    input.addEventListener('focus', function() {
+        if (suggestions.innerHTML.trim() !== '') {
+            suggestions.style.display = 'block';
+        }
+        if (blurTimeout) clearTimeout(blurTimeout);
+    });
+    </script>
+</body>
+</html>
